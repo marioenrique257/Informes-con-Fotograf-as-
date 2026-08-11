@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Parte de Inspección</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1B1F22">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<style>
+  :root{
+    --ink:#1B1F22;
+    --panel:#23282C;
+    --panel-2:#2B3136;
+    --paper:#EDEAE2;
+    --rust:#C4451C;
+    --rust-dark:#9C3615;
+    --steel:#9AA0A8;
+    --steel-dim:#5C6268;
+    --ok:#3E6E58;
+    --line: rgba(237,234,226,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:100px;
+  }
+  header{
+    padding:28px 20px 20px;
+    border-bottom:1px solid var(--line);
+    background:
+      repeating-linear-gradient(135deg, rgba(196,69,28,0.05) 0 2px, transparent 2px 14px),
+      var(--panel);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--rust);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    font-size:26px;
+    letter-spacing:0.01em;
+    margin:6px 0 16px;
+    text-transform:uppercase;
+  }
+  .meta-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .field label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    color:var(--steel);
+    text-transform:uppercase;
+  }
+  input[type=text], textarea{
+    background:var(--ink);
+    border:1px solid var(--line);
+    color:var(--paper);
+    border-radius:3px;
+    padding:9px 10px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:14px;
+  }
+  input[type=text]:focus, textarea:focus{
+    outline:2px solid var(--rust);
+    outline-offset:-1px;
+  }
+
+  main{ padding:22px 16px 0; max-width:640px; margin:0 auto; }
+
+  .add-panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:16px;
+    margin-bottom:26px;
+  }
+  .add-panel h2{
+    font-family:'Oswald', sans-serif;
+    font-size:14px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--steel);
+    margin:0 0 12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .add-panel h2::before{
+    content:"";
+    width:8px;height:8px;
+    background:var(--rust);
+    display:inline-block;
+    border-radius:1px;
+  }
+
+  .photo-picker{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .photo-thumb{
+    width:76px;height:76px;
+    border-radius:4px;
+    border:1px dashed var(--steel-dim);
+    background:var(--ink) center/cover no-repeat;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--steel-dim);
+    font-size:22px;
+    flex-shrink:0;
+    overflow:hidden;
+    cursor:pointer;
+  }
+  .photo-buttons{ display:flex; flex-direction:column; gap:8px; flex:1; }
+  .btn{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    border:none;
+    border-radius:4px;
+    padding:10px 14px;
+    cursor:pointer;
+    transition:transform .08s ease, filter .15s ease;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn-outline{
+    background:transparent;
+    border:1px solid var(--steel-dim);
+    color:var(--paper);
+  }
+  .btn-rust{ background:var(--rust); color:#fff; }
+  .btn-rust:hover{ filter:brightness(1.08); }
+  .btn-ok{ background:var(--ok); color:#fff; }
+  .btn-full{ width:100%; }
+  .btn:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  textarea{ width:100%; min-height:64px; resize:vertical; margin-bottom:12px; }
+
+  /* Entry list — inspection tag styling (signature element) */
+  #entries{ display:flex; flex-direction:column; gap:16px; }
+
+  .tag{
+    position:relative;
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:6px;
+    padding:14px 14px 14px 46px;
+    display:flex;
+    gap:12px;
+    box-shadow:0 6px 14px rgba(0,0,0,0.28);
+  }
+  .tag::before{
+    /* punch hole */
+    content:"";
+    position:absolute;
+    left:16px; top:50%;
+    width:12px;height:12px;
+    background:var(--ink);
+    border-radius:50%;
+    box-shadow:0 0 0 2px rgba(0,0,0,0.15) inset;
+    transform:translateY(-50%);
+  }
+  .tag::after{
+    /* perforated line */
+    content:"";
+    position:absolute;
+    left:30px; top:8px; bottom:8px;
+    width:0;
+    border-left:1.5px dashed rgba(27,31,34,0.25);
+  }
+  .tag-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--rust-dark);
+    font-weight:500;
+    position:absolute;
+    top:8px;
+    left:46px;
+    letter-spacing:0.06em;
+  }
+  .tag-photo{
+    width:64px;height:64px;
+    border-radius:4px;
+    object-fit:cover;
+    flex-shrink:0;
+    margin-top:14px;
+    border:1px solid rgba(27,31,34,0.15);
+  }
+  .tag-body{ flex:1; margin-top:14px; min-width:0; }
+  .tag-obs{
+    font-size:14px;
+    line-height:1.4;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .tag-del{
+    background:none;border:none;
+    color:var(--rust-dark);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
+    padding:6px 0 0;
+    opacity:0.7;
+  }
+  .tag-del:hover{ opacity:1; text-decoration:underline; }
+
+  .empty{
+    text-align:center;
+    padding:40px 20px;
+    color:var(--steel-dim);
+    border:1px dashed var(--line);
+    border-radius:6px;
+  }
+  .empty .big{
+    font-family:'Oswald', sans-serif;
+    font-size:15px;
+    color:var(--steel);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-bottom:4px;
+  }
+
+  footer{
+    position:fixed;
+    bottom:0; left:0; right:0;
+    background:var(--panel);
+    border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    display:flex;
+    gap:10px;
+    max-width:640px;
+    margin:0 auto;
+  }
+  footer .btn{ flex:1; font-size:11.5px; padding:10px 6px; text-align:center; }
+  .count-badge{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--steel);
+  }
+  .status{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ok);
+    text-align:center;
+    padding-top:6px;
+    min-height:16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Registro de campo · sin conexión</div>
+  <h1 id="mainTitle">Parte de inspección</h1>
+  <div class="meta-row">
+    <div class="field">
+      <label>N.º de informe</label>
+      <input type="text" id="reportNum" placeholder="IP-001">
+    </div>
+    <div class="field">
+      <label>Fecha</label>
+      <input type="text" id="reportDate" readonly>
+    </div>
+  </div>
+  <div class="meta-row" style="margin-top:10px;">
+    <div class="field" style="grid-column:1/-1;">
+      <label>Título / obra</label>
+      <input type="text" id="reportTitle" placeholder="Ej: Inspección línea 3 — Planta Norte">
+    </div>
+  </div>
+  <div class="meta-row" style="margin-top:10px;">
+    <div class="field" style="grid-column:1/-1;">
+      <label>Empresa / Autor (pie de página)</label>
+      <input type="text" id="reportAuthor" placeholder="Ej: Tu empresa o tu nombre">
+    </div>
+  </div>
+
+  <div style="margin-top:18px; padding-top:14px; border-top:1px dashed var(--line);">
+    <div class="eyebrow" style="margin-bottom:10px;">Portada (primera hoja)</div>
+    <div class="meta-row">
+      <div class="field" style="grid-column:1/-1;">
+        <label>Título de portada</label>
+        <input type="text" id="reportCoverTitle" placeholder="Ej: Informe Técnico Nº 001">
+      </div>
+    </div>
+    <div class="meta-row" style="margin-top:10px;">
+      <div class="field" style="grid-column:1/-1;">
+        <label>Elaborado para (empresa / cliente)</label>
+        <input type="text" id="reportClient" placeholder="Ej: Inmobiliaria...">
+      </div>
+    </div>
+    <div class="meta-row" style="margin-top:10px;">
+      <div class="field">
+        <label>Dirección</label>
+        <input type="text" id="reportAddress" placeholder="Ej: Vía Morada 6480">
+      </div>
+      <div class="field">
+        <label>Ciudad / Región</label>
+        <input type="text" id="reportCity" placeholder="Ej: Santiago, R.M.">
+      </div>
+    </div>
+    <div class="meta-row" style="margin-top:10px;">
+      <div class="field" style="grid-column:1/-1;">
+        <label>Imagen de portada</label>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <div class="photo-thumb" id="coverThumb">📷</div>
+          <div class="photo-buttons">
+            <input type="file" accept="image/*" capture="environment" id="coverCameraInput" style="display:none">
+            <input type="file" accept="image/*" id="coverGalleryInput" style="display:none">
+            <button class="btn btn-outline" id="btnCoverCamera">Tomar foto</button>
+            <button class="btn btn-outline" id="btnCoverGallery">Elegir de galería</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="add-panel">
+    <h2>Agregar registro</h2>
+    <div class="photo-picker">
+      <div class="photo-thumb" id="thumb0">📷</div>
+      <div class="photo-thumb" id="thumb1">📷</div>
+      <div class="photo-buttons">
+        <input type="file" accept="image/*" capture="environment" id="cameraInput" style="display:none">
+        <input type="file" accept="image/*" id="galleryInput" style="display:none">
+        <button class="btn btn-outline" id="btnCamera">Tomar foto</button>
+        <button class="btn btn-outline" id="btnGallery">Elegir de galería</button>
+      </div>
+    </div>
+    <div style="font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--steel); margin:-6px 0 12px;">Hasta 2 fotos por registro · tocá una miniatura para quitarla</div>
+    <textarea id="obsInput" placeholder="Observación..."></textarea>
+    <button class="btn btn-rust btn-full" id="btnAdd" disabled>Añadir al informe</button>
+  </div>
+
+  <div id="entries"></div>
+  <div class="empty" id="emptyState">
+    <div class="big">Sin registros todavía</div>
+    Tomá una foto y escribí la observación para empezar.
+  </div>
+</main>
+
+<footer>
+  <button class="btn btn-outline" id="btnClear">Vaciar</button>
+  <button class="btn btn-outline" id="btnPreview">Vista previa</button>
+  <button class="btn btn-ok" id="btnExport">Exportar</button>
+  <button class="btn btn-rust" id="btnShare">Enviar</button>
+</footer>
+
+<div id="formatModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:60; align-items:center; justify-content:center;">
+  <div style="background:var(--panel); border-radius:8px; padding:20px; width:260px; text-align:center;">
+    <div style="font-family:'Oswald', sans-serif; font-size:14px; color:var(--paper); text-transform:uppercase; margin-bottom:14px;">Elegí el formato</div>
+    <button class="btn btn-ok btn-full" id="formatPdfBtn" style="margin-bottom:8px;">PDF</button>
+    <button class="btn btn-rust btn-full" id="formatWordBtn" style="margin-bottom:8px;">Word</button>
+    <button class="btn btn-outline btn-full" id="formatCancelBtn">Cancelar</button>
+  </div>
+</div>
+
+<div id="previewModal" style="display:none; position:fixed; inset:0; background:var(--ink); z-index:50; flex-direction:column;">
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--line); background:var(--panel);">
+    <span style="font-family:'Oswald', sans-serif; font-size:14px; letter-spacing:0.06em; text-transform:uppercase; color:var(--paper);">Vista previa</span>
+    <button class="btn btn-outline" id="btnBackToEdit">Volver a modificar</button>
+  </div>
+  <div id="previewBody" style="flex:1; overflow-y:auto; background:#6b6f73; padding:16px 10px;"></div>
+  <div style="display:flex; gap:10px; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:var(--panel);">
+    <button class="btn btn-ok btn-full" id="btnExportFromPreview">Exportar</button>
+    <button class="btn btn-rust btn-full" id="btnShareFromPreview">Enviar</button>
+  </div>
+</div>
+
+<script>
+let entries = [];
+let pendingPhotos = [null, null];
+let lastPdfBlob = null;
+
+// --- Guardado automático (IndexedDB): el trabajo no se pierde hasta exportar ---
+const DB_NAME = 'informeTecnicoDB';
+const STORE_NAME = 'draft';
+function openDraftDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore(STORE_NAME); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbSet(key, value){
+  try{
+    const db = await openDraftDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }catch(e){ console.error('No se pudo guardar el borrador', e); }
+}
+async function idbGet(key){
+  try{
+    const db = await openDraftDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }catch(e){ console.error('No se pudo leer el borrador', e); return undefined; }
+}
+async function idbClearDraft(){
+  try{
+    const db = await openDraftDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete('current');
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }catch(e){ console.error('No se pudo borrar el borrador', e); }
+}
+function currentStateSnapshot(){
+  return {
+    reportNum: document.getElementById('reportNum').value,
+    reportTitle: document.getElementById('reportTitle').value,
+    reportAuthor: document.getElementById('reportAuthor').value,
+    reportCoverTitle: document.getElementById('reportCoverTitle').value,
+    reportClient: document.getElementById('reportClient').value,
+    reportAddress: document.getElementById('reportAddress').value,
+    reportCity: document.getElementById('reportCity').value,
+    coverImage: pendingCoverImage,
+    entries: entries
+  };
+}
+let autosaveTimer = null;
+function scheduleAutosave(){
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => { idbSet('current', currentStateSnapshot()); }, 500);
+}
+
+document.getElementById('reportDate').value = new Date().toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit', year:'numeric'});
+
+const mainTitle = document.getElementById('mainTitle');
+document.getElementById('reportTitle').addEventListener('input', e => {
+  mainTitle.textContent = e.target.value.trim() || 'Parte de inspección';
+  scheduleAutosave();
+});
+['reportNum','reportAuthor','reportCoverTitle','reportClient','reportAddress','reportCity'].forEach(id => {
+  document.getElementById(id).addEventListener('input', scheduleAutosave);
+});
+
+const cameraInput = document.getElementById('cameraInput');
+const galleryInput = document.getElementById('galleryInput');
+const thumbs = [document.getElementById('thumb0'), document.getElementById('thumb1')];
+const btnAdd = document.getElementById('btnAdd');
+const obsInput = document.getElementById('obsInput');
+
+thumbs.forEach((el, idx) => {
+  el.onclick = () => {
+    if(pendingPhotos[idx]){
+      pendingPhotos[idx] = null;
+      el.style.backgroundImage = '';
+      el.textContent = '📷';
+      updateAddButton();
+    }
+  };
+});
+
+document.getElementById('btnCamera').onclick = () => cameraInput.click();
+document.getElementById('btnGallery').onclick = () => galleryInput.click();
+
+function nextFreeSlot(){
+  if(!pendingPhotos[0]) return 0;
+  if(!pendingPhotos[1]) return 1;
+  return -1;
+}
+
+function handleFile(file){
+  if(!file) return;
+  const slot = nextFreeSlot();
+  if(slot === -1){ setStatus('Máximo 2 fotos por registro. Tocá una miniatura para quitarla.'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    pendingPhotos[slot] = e.target.result;
+    thumbs[slot].style.backgroundImage = `url(${pendingPhotos[slot]})`;
+    thumbs[slot].textContent = '';
+    updateAddButton();
+  };
+  reader.readAsDataURL(file);
+}
+cameraInput.onchange = e => { handleFile(e.target.files[0]); cameraInput.value=''; };
+galleryInput.onchange = e => { handleFile(e.target.files[0]); galleryInput.value=''; };
+obsInput.oninput = updateAddButton;
+
+function updateAddButton(){
+  const hasPhoto = pendingPhotos[0] || pendingPhotos[1];
+  btnAdd.disabled = !(hasPhoto && obsInput.value.trim().length > 0);
+}
+
+btnAdd.onclick = () => {
+  entries.push({ photos: pendingPhotos.filter(Boolean), obs: obsInput.value.trim(), id: Date.now() });
+  pendingPhotos = [null, null];
+  obsInput.value = '';
+  thumbs.forEach(el => { el.style.backgroundImage=''; el.textContent='📷'; });
+  updateAddButton();
+  render();
+  scheduleAutosave();
+};
+
+let pendingCoverImage = null;
+const coverThumb = document.getElementById('coverThumb');
+const coverCameraInput = document.getElementById('coverCameraInput');
+const coverGalleryInput = document.getElementById('coverGalleryInput');
+document.getElementById('btnCoverCamera').onclick = () => coverCameraInput.click();
+document.getElementById('btnCoverGallery').onclick = () => coverGalleryInput.click();
+coverThumb.onclick = () => {
+  if(pendingCoverImage){
+    pendingCoverImage = null;
+    coverThumb.style.backgroundImage = '';
+    coverThumb.textContent = '📷';
+    scheduleAutosave();
+  }
+};
+function handleCoverFile(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    pendingCoverImage = e.target.result;
+    coverThumb.style.backgroundImage = `url(${pendingCoverImage})`;
+    coverThumb.textContent = '';
+    scheduleAutosave();
+  };
+  reader.readAsDataURL(file);
+}
+coverCameraInput.onchange = e => { handleCoverFile(e.target.files[0]); coverCameraInput.value=''; };
+coverGalleryInput.onchange = e => { handleCoverFile(e.target.files[0]); coverGalleryInput.value=''; };
+
+const MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function longDate(){
+  const parts = document.getElementById('reportDate').value.split('/');
+  if(parts.length !== 3) return document.getElementById('reportDate').value;
+  const day = parseInt(parts[0], 10);
+  const monthName = MESES_ES[parseInt(parts[1], 10) - 1] || '';
+  const year = parts[2];
+  return `${day}/${monthName.charAt(0).toUpperCase()}${monthName.slice(1)}/${year}`;
+}
+function escapeHtml(str){
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function render(){
+  const container = document.getElementById('entries');
+  const empty = document.getElementById('emptyState');
+  container.innerHTML = '';
+  if(entries.length === 0){
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  entries.forEach((entry, i) => {
+    const div = document.createElement('div');
+    div.className = 'tag';
+    const photosHtml = entry.photos.map(p => `<img class="tag-photo" src="${p}">`).join('');
+    div.innerHTML = `
+      <span class="tag-num">N° ${i+1}</span>
+      <div style="display:flex; gap:6px; margin-top:14px; flex-shrink:0;">${photosHtml}</div>
+      <div class="tag-body">
+        <div class="tag-obs">${entry.obs.replace(/</g,'&lt;')}</div>
+        <button class="tag-del" data-id="${entry.id}">Eliminar</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+  container.querySelectorAll('.tag-del').forEach(b => {
+    b.onclick = () => {
+      entries = entries.filter(e => e.id !== Number(b.dataset.id));
+      render();
+      scheduleAutosave();
+    };
+  });
+}
+
+document.getElementById('btnClear').onclick = () => {
+  if(entries.length && !confirm('¿Vaciar todos los registros del informe?')) return;
+  entries = [];
+  render();
+  document.getElementById('status').textContent = '';
+  idbClearDraft();
+};
+
+function setStatus(msg){
+  document.getElementById('status').textContent = msg;
+}
+
+function resizeImage(dataUrl, maxW){
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if(w > maxW){ h = h * (maxW / w); w = maxW; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.src = dataUrl;
+  });
+}
+
+function cropToRatio(dataUrl, ratio, outW){
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const iw = img.width, ih = img.height;
+      const imgRatio = iw / ih;
+      let sx, sy, sw, sh;
+      if(imgRatio > ratio){
+        sh = ih; sw = ih * ratio; sy = 0; sx = (iw - sw) / 2;
+      } else {
+        sw = iw; sh = iw / ratio; sx = 0; sy = (ih - sh) / 2;
+      }
+      const outH = outW / ratio;
+      const canvas = document.createElement('canvas');
+      canvas.width = outW; canvas.height = outH;
+      canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.src = dataUrl;
+  });
+}
+
+const BAR_COLOR = [96, 100, 104]; // gris, como pediste
+
+function drawHeaderBars(doc, y, pageW, margin, leftW, rightW, title, subtitle){
+  if(subtitle){
+    doc.setFont('helvetica','normal'); doc.setFontSize(8);
+    doc.setTextColor(80);
+    doc.text(subtitle, margin, y + 4);
+    doc.setTextColor(0);
+    y += 6;
+  }
+
+  doc.setFillColor(...BAR_COLOR);
+  doc.rect(margin, y, pageW - margin*2, 9, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text(title, pageW/2, y+6, { align:'center' });
+  y += 9;
+
+  doc.setFillColor(...BAR_COLOR);
+  doc.rect(margin, y, leftW, 13, 'F');
+  doc.rect(margin + leftW, y, rightW, 13, 'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold'); doc.setFontSize(8);
+  doc.text('OBSERVACIONES', margin + leftW/2, y + 5.8, { align:'center' });
+  doc.text('COMENTARIOS', margin + leftW/2, y + 10.5, { align:'center' });
+  doc.text('FOTOGRAFÍAS', margin + leftW + rightW/2, y + 8, { align:'center' });
+  doc.setTextColor(0);
+  y += 13;
+  return y;
+}
+
+async function drawCoverPage(doc, pageW, pageH, margin){
+  const coverTitle = document.getElementById('reportCoverTitle').value.trim();
+  const client = document.getElementById('reportClient').value.trim();
+  const projectTitle = document.getElementById('reportTitle').value.trim();
+  const address = document.getElementById('reportAddress').value.trim();
+  const city = document.getElementById('reportCity').value.trim();
+
+  let y = 46;
+  doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(20);
+  doc.text(coverTitle || projectTitle || 'INFORME', pageW/2, y, { align:'center' });
+  y += 16;
+
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text('Elaborado para', pageW/2, y, { align:'center' });
+  y += 7;
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  if(client){ doc.text(client, pageW/2, y, { align:'center' }); y += 6; }
+  if(projectTitle){ doc.text(projectTitle, pageW/2, y, { align:'center' }); y += 6; }
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  if(address){ doc.text(address, pageW/2, y, { align:'center' }); y += 6; }
+  if(city){ doc.text(city, pageW/2, y, { align:'center' }); y += 6; }
+
+  y += 14;
+  if(pendingCoverImage){
+    const imgData = await resizeImage(pendingCoverImage, 1400);
+    const props = doc.getImageProperties(imgData);
+    const ratio = props.width / props.height;
+    const imgMargin = 6;
+    const maxW = pageW - imgMargin*2;
+    const maxH = 140;
+    let dw = maxW, dh = maxW / ratio;
+    if(dh > maxH){ dh = maxH; dw = maxH * ratio; }
+    const cx = (pageW - dw) / 2;
+    doc.addImage(imgData, 'JPEG', cx, y, dw, dh);
+    y += dh + 14;
+  }
+
+  const footerLine = [city, longDate()].filter(Boolean).join(', ');
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(20);
+  doc.text(footerLine, pageW/2, pageH - 30, { align:'center' });
+}
+
+async function buildPdf(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageW = 210, pageH = 297, margin = 12;
+  const tableW = pageW - margin*2;
+  const leftW = tableW * 0.24;
+  const rightW = tableW - leftW;
+  const photoBoxH = 74;
+  const rowPad = 4;
+
+  const title = (document.getElementById('reportTitle').value || 'PARTE DE INSPECCIÓN').toUpperCase();
+  const num = document.getElementById('reportNum').value.trim();
+  const date = document.getElementById('reportDate').value;
+  const subtitle = [num, `Fecha: ${date}`].filter(Boolean).join('   ·   ');
+
+  await drawCoverPage(doc, pageW, pageH, margin);
+  doc.addPage();
+
+  let y = margin;
+  y = drawHeaderBars(doc, y, pageW, margin, leftW, rightW, title, subtitle);
+
+  for(let i = 0; i < entries.length; i++){
+    const entry = entries[i];
+    const obsLines = doc.splitTextToSize(entry.obs, leftW - 6);
+    const textH = obsLines.length * 4.6 + 8;
+    const rowH = Math.max(photoBoxH, textH) + rowPad*2;
+
+    if(y + rowH > pageH - margin){
+      doc.addPage();
+      y = margin;
+      y = drawHeaderBars(doc, y, pageW, margin, leftW, rightW, title, subtitle);
+    }
+
+    // celdas
+    doc.setDrawColor(160);
+    doc.rect(margin, y, leftW, rowH);
+    doc.rect(margin + leftW, y, rightW, rowH);
+
+    // texto: N° + observación
+    doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.setTextColor(...BAR_COLOR);
+    doc.text(`N° ${i+1}`, margin + 3, y + rowPad + 4);
+    doc.setTextColor(0);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    doc.text(obsLines, margin + 3, y + rowPad + 10);
+
+    // fotos, hasta 2 lado a lado, rellenando todo el ancho/alto de la caja
+    const photos = entry.photos;
+    const gap = 1.5;
+    const boxW = photos.length > 1 ? (rightW - gap*3) / 2 : rightW - gap*2;
+    const py = y + (rowH - photoBoxH) / 2;
+    let px = margin + leftW + gap;
+    for(const photo of photos){
+      const cropped = await cropToRatio(photo, boxW / photoBoxH, 900);
+      doc.addImage(cropped, 'JPEG', px, py, boxW, photoBoxH);
+      px += boxW + gap;
+    }
+
+    y += rowH;
+  }
+
+  addFooters(doc, pageW, pageH, margin);
+  return doc;
+}
+
+function addFooters(doc, pageW, pageH, margin){
+  const author = document.getElementById('reportAuthor').value || '';
+  const pageCount = doc.internal.getNumberOfPages();
+  for(let p = 1; p <= pageCount; p++){
+    doc.setPage(p);
+    doc.setDrawColor(210);
+    doc.line(margin, pageH - 12, pageW - margin, pageH - 12);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8);
+    doc.setTextColor(120);
+    if(author) doc.text(author, margin, pageH - 7);
+    doc.text(`Página ${p} de ${pageCount}`, pageW - margin, pageH - 7, { align: 'right' });
+    doc.setTextColor(0);
+  }
+}
+
+async function exportPdf(share){
+  if(entries.length === 0){ setStatus('Agregá al menos un registro antes de exportar.'); return; }
+  if(share){ await shareCurrentPdf(); return; }
+  setStatus('Generando PDF...');
+  try{
+    const doc = await buildPdf();
+    const fname = `${(document.getElementById('reportNum').value || 'informe').trim() || 'informe'}.pdf`;
+    doc.save(fname);
+    lastPdfBlob = doc.output('blob');
+    setStatus('PDF descargado.');
+    idbClearDraft();
+  }catch(err){
+    console.error(err);
+    setStatus('No se pudo generar el PDF: ' + (err && err.message ? err.message : 'error desconocido'));
+  }
+}
+
+function loadImageMeta(dataUrl){
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.width, height: img.height });
+    img.src = dataUrl;
+  });
+}
+
+async function dataUrlToBytes(dataUrl){
+  const res = await fetch(dataUrl);
+  const buf = await res.arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+async function buildDocxImage(dataUrl, boxWpx, boxHpx){
+  const cropped = await cropToRatio(dataUrl, boxWpx / boxHpx, boxWpx);
+  const bytes = await dataUrlToBytes(cropped);
+  return new docx.ImageRun({ data: bytes, transformation: { width: boxWpx, height: boxHpx } });
+}
+
+async function buildDocxDoc(){
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, AlignmentType, WidthType, PageBreak } = docx;
+
+  const title = (document.getElementById('reportTitle').value || 'PARTE DE INSPECCIÓN').toUpperCase();
+  const coverTitle = document.getElementById('reportCoverTitle').value.trim();
+  const num = document.getElementById('reportNum').value.trim();
+  const date = document.getElementById('reportDate').value;
+  const client = document.getElementById('reportClient').value.trim();
+  const address = document.getElementById('reportAddress').value.trim();
+  const city = document.getElementById('reportCity').value.trim();
+  const projectTitle = document.getElementById('reportTitle').value.trim();
+  const subtitle = [num, `Fecha: ${date}`].filter(Boolean).join('   ·   ');
+  const GRAY = '606468';
+
+  const children = [];
+  const hasCover = pendingCoverImage || client || address || city || coverTitle;
+
+  if(hasCover){
+    children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{ before:600 }, children:[ new TextRun({ text: coverTitle || projectTitle || 'INFORME', bold:true, size:32 }) ] }));
+    children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{ before:300 }, children:[ new TextRun({ text:'Elaborado para' }) ] }));
+    if(client) children.push(new Paragraph({ alignment: AlignmentType.CENTER, children:[ new TextRun({ text: client, bold:true }) ] }));
+    if(projectTitle) children.push(new Paragraph({ alignment: AlignmentType.CENTER, children:[ new TextRun({ text: projectTitle, bold:true }) ] }));
+    if(address) children.push(new Paragraph({ alignment: AlignmentType.CENTER, children:[ new TextRun({ text: address }) ] }));
+    if(city) children.push(new Paragraph({ alignment: AlignmentType.CENTER, children:[ new TextRun({ text: city }) ] }));
+    if(pendingCoverImage){
+      const img = await buildDocxImage(pendingCoverImage, 620, 420);
+      children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{ before:300 }, children:[ img ] }));
+    }
+    const footerLine = [city, longDate()].filter(Boolean).join(', ');
+    children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing:{ before:300 }, children:[ new TextRun({ text: footerLine }) ] }));
+    children.push(new Paragraph({ children:[ new PageBreak() ] }));
+  }
+
+  children.push(new Table({
+    width: { size:100, type: WidthType.PERCENTAGE },
+    rows: [ new TableRow({ children: [ new TableCell({
+      shading: { fill: GRAY },
+      children: [ new Paragraph({ alignment: AlignmentType.CENTER, children:[ new TextRun({ text: title, bold:true, color:'FFFFFF' }) ] }) ]
+    }) ] }) ]
+  }));
+  children.push(new Paragraph({ spacing:{ before:120, after:120 }, children:[ new TextRun({ text: subtitle, size:18, color:'555555' }) ] }));
+
+  const tableRows = [ new TableRow({ children: [
+    new TableCell({ width:{ size:24, type:WidthType.PERCENTAGE }, shading:{ fill:GRAY }, children:[
+      new Paragraph({ alignment:AlignmentType.CENTER, children:[ new TextRun({ text:'OBSERVACIONES', bold:true, color:'FFFFFF' }) ] }),
+      new Paragraph({ alignment:AlignmentType.CENTER, children:[ new TextRun({ text:'COMENTARIOS', bold:true, color:'FFFFFF' }) ] })
+    ] }),
+    new TableCell({ width:{ size:76, type:WidthType.PERCENTAGE }, shading:{ fill:GRAY }, children:[ new Paragraph({ alignment:AlignmentType.CENTER, children:[ new TextRun({ text:'Fotografías', bold:true, color:'FFFFFF' }) ] }) ] })
+  ] }) ];
+
+  for(let i = 0; i < entries.length; i++){
+    const entry = entries[i];
+    const leftCell = new TableCell({
+      children: [
+        new Paragraph({ children:[ new TextRun({ text: `N° ${i+1}`, bold:true, color: GRAY }) ] }),
+        new Paragraph({ children:[ new TextRun({ text: entry.obs }) ] })
+      ]
+    });
+    const imgRuns = [];
+    for(const photo of entry.photos){
+      const boxW = entry.photos.length > 1 ? 260 : 500;
+      imgRuns.push(await buildDocxImage(photo, boxW, 240));
+    }
+    const rightCell = new TableCell({
+      children: [ new Paragraph({ alignment: AlignmentType.CENTER, children: imgRuns }) ]
+    });
+    tableRows.push(new TableRow({ children: [leftCell, rightCell] }));
+  }
+
+  children.push(new Table({ width:{ size:100, type:WidthType.PERCENTAGE }, rows: tableRows }));
+
+  return new Document({
+    sections: [{ properties: {}, children }],
+    styles: { default: { document: { run: { font: 'Calibri' } } } }
+  });
+}
+
+async function exportWord(share){
+  if(entries.length === 0){ setStatus('Agregá al menos un registro antes de exportar.'); return; }
+  if(typeof docx === 'undefined'){ setStatus('No se pudo cargar el generador de Word. Revisá tu conexión e intentá de nuevo.'); return; }
+  setStatus(share ? 'Preparando envío...' : 'Generando Word...');
+  try{
+    const doc = await buildDocxDoc();
+    const blob = await docx.Packer.toBlob(doc);
+    const fname = `${(document.getElementById('reportNum').value || 'informe').trim() || 'informe'}.docx`;
+
+    if(share){
+      const file = new File([blob], fname, { type: blob.type });
+      if(navigator.canShare && navigator.canShare({ files: [file] })){
+        try{
+          await navigator.share({ files: [file], title: document.getElementById('reportTitle').value || 'Informe técnico' });
+          setStatus('Enviado.');
+          idbClearDraft();
+        }catch(err){
+          setStatus('Envío cancelado.');
+        }
+        return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    setStatus(share ? 'Tu navegador no permite compartir directo: se descargó el Word.' : 'Word descargado.');
+    idbClearDraft();
+  }catch(err){
+    console.error(err);
+    setStatus('No se pudo generar el Word: ' + (err && err.message ? err.message : 'error desconocido'));
+  }
+}
+
+function askFormat(){
+  return new Promise(resolve => {
+    const modal = document.getElementById('formatModal');
+    modal.style.display = 'flex';
+    const close = (val) => { modal.style.display = 'none'; resolve(val); };
+    document.getElementById('formatPdfBtn').onclick = () => close('pdf');
+    document.getElementById('formatWordBtn').onclick = () => close('word');
+    document.getElementById('formatCancelBtn').onclick = () => close(null);
+  });
+}
+
+async function runExport(share){
+  if(entries.length === 0){ setStatus(`Agregá al menos un registro antes de ${share ? 'enviar' : 'exportar'}.`); return; }
+  const fmt = await askFormat();
+  if(fmt === 'pdf') await exportPdf(share);
+  else if(fmt === 'word') await exportWord(share);
+}
+
+document.getElementById('btnExport').onclick = () => runExport(false);
+document.getElementById('btnShare').onclick = () => runExport(true);
+document.getElementById('btnExportFromPreview').onclick = () => runExport(false);
+document.getElementById('btnShareFromPreview').onclick = () => runExport(true);
+
+const previewModal = document.getElementById('previewModal');
+const previewBody = document.getElementById('previewBody');
+
+function buildPreviewHtml(){
+  const coverTitle = document.getElementById('reportCoverTitle').value.trim();
+  const title = (document.getElementById('reportTitle').value || 'PARTE DE INSPECCIÓN').toUpperCase();
+  const num = document.getElementById('reportNum').value.trim();
+  const date = document.getElementById('reportDate').value;
+  const client = document.getElementById('reportClient').value.trim();
+  const address = document.getElementById('reportAddress').value.trim();
+  const city = document.getElementById('reportCity').value.trim();
+  const projectTitle = document.getElementById('reportTitle').value.trim();
+  const subtitle = [num, `Fecha: ${date}`].filter(Boolean).join('   ·   ');
+  const gray = 'rgb(96,100,104)';
+
+  let cover = '';
+  if(pendingCoverImage || client || address || city || coverTitle){
+    cover = `
+      <div style="background:#fff; max-width:520px; margin:0 auto 16px; padding:40px 0; text-align:center; box-shadow:0 4px 16px rgba(0,0,0,0.3); overflow:hidden;">
+        <div style="padding:0 12px;">
+        <div style="font-weight:700; font-size:15px; color:#111;">${(coverTitle || projectTitle || 'INFORME').replace(/</g,'&lt;')}</div>
+        <div style="margin-top:16px; font-size:12px; color:#333;">Elaborado para</div>
+        ${client ? `<div style="font-weight:700; font-size:12px; margin-top:4px;">${client.replace(/</g,'&lt;')}</div>` : ''}
+        ${projectTitle ? `<div style="font-weight:700; font-size:12px; margin-top:2px;">${projectTitle.replace(/</g,'&lt;')}</div>` : ''}
+        ${address ? `<div style="font-size:11px; margin-top:2px; color:#333;">${address.replace(/</g,'&lt;')}</div>` : ''}
+        ${city ? `<div style="font-size:11px; margin-top:2px; color:#333;">${city.replace(/</g,'&lt;')}</div>` : ''}
+        </div>
+        ${pendingCoverImage ? `<img src="${pendingCoverImage}" style="width:100%; max-height:280px; margin-top:20px; object-fit:cover; display:block;">` : ''}
+        <div style="padding:0 12px;">
+        <div style="margin-top:20px; font-size:11px; color:#333;">${[city, longDate()].filter(Boolean).join(', ')}</div>
+        </div>
+      </div>`;
+  }
+
+  const rows = entries.map((entry, i) => {
+    const photosHtml = entry.photos.map(p =>
+      `<img src="${p}" style="flex:1; min-width:0; height:220px; width:100%; object-fit:cover; background:#eee;">`
+    ).join('');
+    return `
+      <div style="display:flex; border-top:1px solid #bbb;">
+        <div style="width:24%; padding:10px; border-right:1px solid #bbb;">
+          <div style="color:${gray}; font-weight:700; font-size:13px; margin-bottom:4px;">N° ${i+1}</div>
+          <div style="font-size:12px; color:#222; white-space:pre-wrap; word-break:break-word;">${entry.obs.replace(/</g,'&lt;')}</div>
+        </div>
+        <div style="width:76%; display:flex; gap:2px; padding:4px; align-items:center;">${photosHtml}</div>
+      </div>`;
+  }).join('');
+
+  return `
+    ${cover}
+    <div style="background:#fff; max-width:520px; margin:0 auto; font-family:Calibri, 'IBM Plex Sans', sans-serif; box-shadow:0 4px 16px rgba(0,0,0,0.3);">
+      <div style="padding:6px 10px; font-size:10px; color:#555; border-bottom:1px solid #bbb;">${subtitle}</div>
+      <div style="background:${gray}; color:#fff; text-align:center; font-weight:700; font-size:13px; padding:9px; text-transform:uppercase;">${title}</div>
+      <div style="display:flex; background:${gray}; color:#fff; font-weight:700; font-size:10px; text-transform:uppercase;">
+        <div style="width:24%; padding:6px 10px; text-align:center;">OBSERVACIONES<br>COMENTARIOS</div>
+        <div style="width:76%; padding:6px 10px; text-align:center;">Fotografías</div>
+      </div>
+      ${rows || '<div style="padding:20px; text-align:center; color:#888; font-size:12px;">Sin registros todavía</div>'}
+    </div>`;
+}
+
+document.getElementById('btnPreview').onclick = () => {
+  if(entries.length === 0){ setStatus('Agregá al menos un registro para ver la vista previa.'); return; }
+  previewBody.innerHTML = buildPreviewHtml();
+  previewModal.style.display = 'flex';
+};
+
+document.getElementById('btnBackToEdit').onclick = () => {
+  previewModal.style.display = 'none';
+};
+
+async function shareCurrentPdf(){
+  if(entries.length === 0){ setStatus('Agregá al menos un registro antes de enviar.'); return; }
+  setStatus('Preparando envío...');
+  const doc = await buildPdf();
+  const fname = `${document.getElementById('reportNum').value || 'informe'}.pdf`;
+  const blob = doc.output('blob');
+  const file = new File([blob], fname, { type: 'application/pdf' });
+
+  if(navigator.canShare && navigator.canShare({ files: [file] })){
+    try{
+      await navigator.share({ files: [file], title: document.getElementById('reportTitle').value || 'Informe técnico' });
+      setStatus('Enviado.');
+      idbClearDraft();
+    }catch(err){
+      setStatus('Envío cancelado.');
+    }
+  } else {
+    doc.save(fname);
+    setStatus('Tu navegador no permite compartir directo: se descargó el PDF, envíalo desde tus archivos.');
+    idbClearDraft();
+  }
+}
+
+async function restoreDraft(){
+  const saved = await idbGet('current');
+  if(!saved) return;
+  const hasContent = (saved.entries && saved.entries.length) || saved.reportTitle || saved.reportNum || saved.coverImage;
+  if(!hasContent) return;
+
+  document.getElementById('reportNum').value = saved.reportNum || '';
+  document.getElementById('reportTitle').value = saved.reportTitle || '';
+  document.getElementById('reportAuthor').value = saved.reportAuthor || '';
+  document.getElementById('reportCoverTitle').value = saved.reportCoverTitle || '';
+  document.getElementById('reportClient').value = saved.reportClient || '';
+  document.getElementById('reportAddress').value = saved.reportAddress || '';
+  document.getElementById('reportCity').value = saved.reportCity || '';
+  mainTitle.textContent = (saved.reportTitle || '').trim() || 'Parte de inspección';
+
+  if(saved.coverImage){
+    pendingCoverImage = saved.coverImage;
+    coverThumb.style.backgroundImage = `url(${pendingCoverImage})`;
+    coverThumb.textContent = '';
+  }
+  entries = saved.entries || [];
+  render();
+  setStatus('Se recuperó un informe sin terminar que tenías guardado.');
+}
+
+render();
+restoreDraft();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+<div style="max-width:640px;margin:0 auto;padding:0 16px;">
+  <div class="status" id="status"></div>
+</div>
+</body>
+</html>
